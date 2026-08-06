@@ -15,6 +15,15 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
           queue: 'online_queue',
           queueOptions: { durable: true }
         }
+      },
+      {
+        name: 'V2_SERVICE',
+        transport: Transport.RMQ,
+        options: {
+          urls: [process.env.RABBITMQ_V2],
+          queue: 'device_online_queue',
+          queueOptions: { durable: true }
+        }
       }
     ]),
     PrismaModule

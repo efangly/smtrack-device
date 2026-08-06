@@ -17,7 +17,8 @@ export class ConsumerService {
   private readonly logger = new JsonLogger();
   
   constructor(
-    @Inject('ONLINE_SERVICE') private readonly client: ClientProxy, 
+    @Inject('ONLINE_SERVICE') private readonly client: ClientProxy,
+    @Inject('V2_SERVICE') private readonly v2Client: ClientProxy,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService
   ) {}
@@ -50,6 +51,9 @@ export class ConsumerService {
         message: result.online ?  'Device online' : 'Device offline',
         hospital: result.hospital,
         time: result.online
+      });
+      this.v2Client.emit(data.status ? 'device-online' : 'device-offline', {
+        serial: data.sn
       });
       await new Promise(resolve => setTimeout(resolve, 1000));
     } catch (error) {
