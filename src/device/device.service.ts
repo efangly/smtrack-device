@@ -271,6 +271,7 @@ export class DeviceService {
       await this.redis.del('config');
       await this.redis.del('listdevice');
       await this.redis.del('deviceinfo');
+      await this.redis.del('probe');
       return device;
     } catch (error) {
       this.logger.logError(
@@ -475,6 +476,7 @@ export class DeviceService {
       this.rabbitmq.sendHistory(id, 'update', user.id, `Change device: ${id} to ${device.id}/${user.name}`);
       await this.redis.del("device");
       await this.redis.del("listdevice");
+      await this.redis.del('probe');
       return 'Change device successfully';
     } catch (error) {
       this.logger.logError(
