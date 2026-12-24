@@ -1,4 +1,6 @@
-import { Controller, Param, Put, Patch, Body, Get, UseGuards, Query } from '@nestjs/common';
+import { JwtPayloadDto } from '../common/dto/payload.dto';
+import { Role } from '../common/enums/role.enum';
+import { Controller, Param, Put, Patch, Body, Get, UseGuards, Query, Request } from '@nestjs/common';
 import { AdjustService } from './adjust.service';
 import { UpdateProbeDto } from '../probe/dto/update-probe.dto';
 import { UpdateConfigDto } from '../configs/dto/update-config.dto';
@@ -11,7 +13,10 @@ export class AdjustController {
 
   @UseGuards(JwtAuthGuard)
   @Get('online')
-  async onlineStatus(@Query('hospital') hospital: string, @Query('ward') ward: string) {
+  async onlineStatus(@Query('hospital') hospital: string, @Query('ward') ward: string, @Request() req: { user: JwtPayloadDto }) {
+    if (req.user.role === Role.GUEST) {
+      return this.adjustService.getOnlineStatus(undefined, req.user.wardId || 'none');
+    }
     return this.adjustService.getOnlineStatus(hospital, ward);
   }
 

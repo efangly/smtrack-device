@@ -20,11 +20,13 @@ export class ProbeController {
   }
 
   @Get()
+  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER, Role.LEGACY_USER)
   async findAll(@Request() req: { user: JwtPayloadDto }) {
     return this.probeService.findAll(req.user);
   }
 
   @Get(':id')
+  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER, Role.LEGACY_USER)
   async findOne(@Param('id') id: string) {
     return this.probeService.findOne(id);
   }

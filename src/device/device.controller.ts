@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, UseInterceptors, UploadedFile, UseGuards, Request, Query, Req, Patch } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, UseInterceptors, UploadedFile, UseGuards, Request, Query, Req, Patch, ForbiddenException } from '@nestjs/common';
 import { DeviceService } from './device.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CreateDeviceDto } from './dto/create-device.dto';
@@ -24,7 +24,7 @@ export class DeviceController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get()
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER)
+  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER, Role.GUEST)
   async findAll(
     @Query('filter') filter: string,
     @Query('ward') ward: string,
@@ -32,26 +32,32 @@ export class DeviceController {
     @Query('perpage') perpage: string,
     @Request() req: { user: JwtPayloadDto }
   ) {
-    return this.deviceService.findAll(filter, ward, page, perpage, req.user);
+    // A guest may not widen the list with the ward query.
+    return this.deviceService.findAll(filter, req.user.role === Role.GUEST ? undefined : ward, page, perpage, req.user);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get(':id')
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER)
-  async findOne(@Param('id') id: string) {
-    return this.deviceService.findOne(id);
+  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER, Role.GUEST)
+  async findOne(@Param('id') id: string, @Request() req: { user: JwtPayloadDto }) {
+    const device = await this.deviceService.findOne(id);
+    // Anyone can self-register as a guest, so it only reads its own ward.
+    if (req.user.role === Role.GUEST && device.ward !== req.user.wardId) {
+      throw new ForbiddenException('You can only access your own ward');
+    }
+    return device;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get('dashboard/count')
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER)
+  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER, Role.GUEST)
   async getDashboard(@Request() req: { user: JwtPayloadDto }, @Req() request: Request) {
     return this.deviceService.findDashboard(req.user, request.headers['authorization']);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get('dashboard/device')
-  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER)
+  @Roles(Role.SUPER, Role.SERVICE, Role.ADMIN, Role.LEGACY_ADMIN, Role.USER, Role.GUEST)
   async getDeviceList(@Request() req: { user: JwtPayloadDto }) {
     return this.deviceService.deviceList(req.user);
   }

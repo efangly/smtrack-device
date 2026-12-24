@@ -587,6 +587,10 @@ export class DeviceService {
         conditions = { ward: user.wardId };
         key = `device:${user.wardId}`;
         break;
+      case "GUEST":
+        conditions = { ward: user.wardId };
+        key = `device:${user.wardId}`;
+        break;
       case "LEGACY_USER":
         conditions = { ward: user.wardId };
         key = `device:${user.wardId}`;
